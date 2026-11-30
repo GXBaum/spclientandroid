@@ -7,27 +7,19 @@ import de.rafaelbeckmann.hvkclient.core.domain.EmptyResult
 import de.rafaelbeckmann.hvkclient.core.domain.Result
 import de.rafaelbeckmann.hvkclient.core.presentation.toUiText
 import de.rafaelbeckmann.hvkclient.features.vp.domain.SelectedCourse
-import de.rafaelbeckmann.hvkclient.features.vp.domain.VpDays
 import de.rafaelbeckmann.hvkclient.features.vp.domain.VpRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
-
-data class VpScreenState(
-    val isLoading: Boolean = false,
-    val error: String? = null,
-    val selectedCourses: List<SelectedCourse> = emptyList(),
-    val substitutions: VpDays? = null
-)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @KoinViewModel
@@ -38,34 +30,29 @@ class VpViewModel(
     val vpScreenState: StateFlow<VpScreenState> = _vpScreenState.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            _vpScreenState.update { it.copy(isLoading = true, error = null) }
+        _vpScreenState.update { it.copy(isLoading = true, error = null) }
 
-            refreshAsync()
-            observeSelectedCourses()
+        refreshAsync()
 
-            // Observe the selected course and fetch substitutions when it's available
-            vpScreenState.map { it.selectedCourses }
-                .distinctUntilChanged()
-                .onEach {
-                    viewModelScope.launch {
-                        updateRefreshError(fetchSubstitutions(it))
-                    }
-                }
-                .flatMapLatest { courses ->
-                    vpRepository.observeSubstitutions(courses.map { it.name })
-                        .onEach { substitutions ->
-                            _vpScreenState.update { it.copy(substitutions = substitutions) }
-                        }
-                }
-                .launchIn(viewModelScope)
-        }
-    }
-
-    fun observeSelectedCourses() {
         vpRepository.observeSelectedCourses()
-            .onEach { courses ->
-                _vpScreenState.update { it.copy(selectedCourses = courses) }
+            .distinctUntilChanged()
+            .onEach {
+                viewModelScope.launch {
+                    updateRefreshError(fetchSubstitutions(it))
+                }
+            }
+            .flatMapLatest { courses ->
+                vpRepository.observeSubstitutions(courses.map { it.name })
+                    .onEach { days ->
+                        _vpScreenState.update {
+                            it.copy(
+                                schedules = buildCourseSchedules(
+                                    days = days,
+                                    courses = courses
+                                )
+                            )
+                        }
+                    }
             }
             .launchIn(viewModelScope)
     }
@@ -90,7 +77,8 @@ class VpViewModel(
 
         try {
             val enrollmentResult = vpRepository.refreshSelectedCourses()
-            val substitutionResult = fetchSubstitutions(vpScreenState.value.selectedCourses)
+            val courses = vpRepository.observeSelectedCourses().first()
+            val substitutionResult = fetchSubstitutions(courses)
             updateRefreshError(substitutionResult, enrollmentResult)
         } finally {
             _vpScreenState.update { it.copy(isLoading = false) }

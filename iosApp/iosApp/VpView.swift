@@ -28,12 +28,12 @@ struct VpView: View {
                     }
 
                     Group {
-                        if state.isLoading && state.substitutions == nil && state.selectedCourses.isEmpty {
+                        if state.isLoading && state.schedules.isEmpty {
                             ProgressView()
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        } else if state.selectedCourses.isEmpty {
+                        } else if state.schedules.isEmpty {
                             VStack(spacing: 12) {
-                                Text("Keine Klassen ausgewählt")
+                                Text(MR.strings().vp_no_courses_selected)
                                 Button("Klasse hinzufügen") {
                                     showManageCoursesSheet = true
                                 }
@@ -64,11 +64,11 @@ struct VpView: View {
                     }*/
 
                     ToolbarItem(placement: .principal) {
-                        if state.selectedCourses.count > 1 {
+                        if state.schedules.count > 1 {
                             Picker("Klasse", selection: $selectedCourseId.animation(.snappy(duration: 0.35))) {
-                                ForEach(state.selectedCourses, id: \.id) { course in
-                                    Text(course.name)
-                                        .tag(course.id)
+                                ForEach(state.schedules, id: \.course.id) { schedule in
+                                    Text(schedule.course.name)
+                                        .tag(schedule.course.id)
                                 }
                             }
                             .pickerStyle(.segmented)
@@ -88,9 +88,9 @@ struct VpView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 // TODO: replace with onChange(initial: true) when iOS 17 is min version
                 .onAppear {
-                    ensureValidSelection(in: state.selectedCourses.map(\.id))
+                    ensureValidSelection(in: state.schedules.map(\.course.id))
                 }
-                .onChange(of: state.selectedCourses.map(\.id)) { courseIds in
+                .onChange(of: state.schedules.map(\.course.id)) { courseIds in
                     ensureValidSelection(in: courseIds)
                 }
             }
@@ -106,7 +106,7 @@ struct VpView: View {
     }
 
     private func navigationTitle(state: VpScreenState) -> String {
-        state.selectedCourses.first(where: { $0.id == selectedCourseId })?.name ?? "Vertretungsplan"
+        state.schedules.first(where: { $0.course.id == selectedCourseId })?.course.name ?? "Vertretungsplan"
     }
     
     @ViewBuilder
@@ -114,10 +114,10 @@ struct VpView: View {
         if #available(iOS 17.0, *) {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 0) {
-                    ForEach(state.selectedCourses, id: \.id) { course in
-                        courseView(course: course, state: state)
+                    ForEach(state.schedules, id: \.course.id) { schedule in
+                        courseView(schedule: schedule)
                             .containerRelativeFrame(.horizontal)
-                            .id(course.id)
+                            .id(schedule.course.id)
                     }
                 }
                 .scrollTargetLayout()
@@ -126,67 +126,45 @@ struct VpView: View {
             .scrollPosition(id: $selectedCourseId)
         } else {
             TabView(selection: $selectedCourseId) {
-                ForEach(state.selectedCourses, id: \.id) { course in
-                    courseView(course: course, state: state)
-                        .tag(course.id)
+                ForEach(state.schedules, id: \.course.id) { schedule in
+                    courseView(schedule: schedule)
+                        .tag(schedule.course.id)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
         }
     }
     
-    private func courseView(course: SelectedCourse, state: VpScreenState) -> some View {
+    private func courseView(schedule: VpCourseSchedule) -> some View {
         List {
-            DaySection(title: "Heute", day: state.substitutions?.today, courseName: course.name)
-            DaySection(title: "Nächster Schultag", day: state.substitutions?.tomorrow, courseName: course.name)
+            DaySection(title: "Heute", schedule: schedule.today)
+            DaySection(title: "Nächster Schultag", schedule: schedule.tomorrow)
         }
         .refreshable {
             try? await viewModel.refresh()
         }
     }
-    
-    
-    
-    
-    
-    struct CourseDayContent {
-        let info: String?
-        let substitutions: [VpSubstitution]
-        let roomChanges: [VpSubstitution]
-        let hasNoEntries: Bool
 
-        init(day: VpDay, courseName: String) {
-            let entries = day.substitutions.filter { $0.courseName == courseName }
-            let infoText = day.info?.last?.text
-
-            self.info = (infoText?.isEmpty ?? true) ? nil : infoText
-            self.substitutions = entries.filter { $0.VpType == .substitution }
-            self.roomChanges = entries.filter { $0.VpType == .differentRoom }
-            self.hasNoEntries = entries.isEmpty
-        }
-    }
-    
     // MARK: - Day sections
     struct DaySection: View {
         let title: String
-        let day: VpDay?
-        let courseName: String
+        let schedule: VpDayContent?
 
         var body: some View {
-            if let day {
-                content(for: CourseDayContent(day: day, courseName: courseName), day: day)
+            if let schedule {
+                content(for: schedule)
             } else {
                 Section {
                     Label("In Arbeit", systemImage: "hourglass")
                 } header: {
-                    DayHeader(title: title, day: day)
+                    DayHeader(title: title, schedule: schedule)
                 }
             }
         }
 
         @ViewBuilder
-        private func content(for content: CourseDayContent, day: VpDay) -> some View {
-            let header = DayHeader(title: title, day: day)
+        private func content(for content: VpDayContent) -> some View {
+            let header = DayHeader(title: title, schedule: schedule)
 
             if let info = content.info {
                 Section {
@@ -209,13 +187,13 @@ struct VpView: View {
                 Section {
                     SubstitutionList(substitutions: content.roomChanges)
                 } header: {
-                    Text("Ersatzräume")
+                    Text(MR.strings().vp_room_changes_section_title)
                 }
             }
         }
 
         @ViewBuilder
-        private func substitutionRows(for content: CourseDayContent) -> some View {
+        private func substitutionRows(for content: VpDayContent) -> some View {
             if content.hasNoEntries {
                 Text(MR.strings().vp_no_entries)
             } else if content.substitutions.isEmpty {
@@ -229,41 +207,38 @@ struct VpView: View {
 
     struct DayHeader: View {
         let title: String
-        let day: VpDay?
+        let schedule: VpDayContent?
 
         var body: some View {
             VStack(alignment: .leading) {
                 Text(title)
-                if let targetDate = day?.targetDate {
+                if let targetDate = schedule?.targetDate {
                     Text(relativeDateFormatter(date: targetDate))
                 }
-                if let dayString = day?.dayString {
+                if let dayString = schedule?.dayString {
                     Text(dayString)
                 }
-             }
+            }
         }
     }
     
     
     // MARK: - Substitution rows
     struct SubstitutionList: View {
-        let substitutions: [VpSubstitution]
-
-        private var active: [VpSubstitution] { substitutions.filter { !$0.isDeleted } }
-        private var deleted: [VpSubstitution] { substitutions.filter { $0.isDeleted } }
+        let substitutions: VpEntryGroup
 
         var body: some View {
-            ForEach(active, id: \.id) { sub in
+            ForEach(substitutions.active, id: \.id) { sub in
                 SubstitutionRowView(sub: sub)
             }
 
-            if !deleted.isEmpty {
+            if !substitutions.deleted.isEmpty {
                 Label("Gelöscht", systemImage: "trash")
                     .listRowBackground(Color.red.opacity(0.5))
                     .foregroundStyle(.primary)
                     .listRowSeparator(.hidden)
 
-                ForEach(deleted, id: \.id) { sub in
+                ForEach(substitutions.deleted, id: \.id) { sub in
                     SubstitutionRowView(sub: sub)
                 }
             }

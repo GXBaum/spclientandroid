@@ -57,10 +57,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import de.rafaelbeckmann.hvkclient.features.vp.domain.SelectedCourse
-import de.rafaelbeckmann.hvkclient.features.vp.domain.VpDay
 import de.rafaelbeckmann.hvkclient.features.vp.domain.VpSubstitution
-import de.rafaelbeckmann.hvkclient.features.vp.domain.VpType
+import de.rafaelbeckmann.hvkclient.features.vp.presentation.VpDayContent
+import de.rafaelbeckmann.hvkclient.features.vp.presentation.VpEntryGroup
 import de.rafaelbeckmann.hvkclient.features.vp.presentation.VpScreenState
 import de.rafaelbeckmann.hvkclient.features.vp.presentation.VpViewModel
 import de.rafaelbeckmann.hvkclient.relativeDateFormatter
@@ -129,7 +128,7 @@ private fun VpContent(
     course: String? = null
 ) {
     val scope = rememberCoroutineScope()
-    val pagerState = rememberPagerState(pageCount = { state.selectedCourses.size })
+    val pagerState = rememberPagerState(pageCount = { state.schedules.size })
 
     var fabHeight by remember { mutableIntStateOf(0) }
     val fabHeightDp = with(LocalDensity.current) { fabHeight.toDp() }
@@ -143,15 +142,15 @@ private fun VpContent(
 
 
     // Safe index for composition to avoid TabRow crash when tabs shrink
-    val pageCount = state.selectedCourses.size
+    val pageCount = state.schedules.size
     val lastIndex = (pageCount - 1).coerceAtLeast(0)
     val safeSelectedIndex by remember(lastIndex) {
         derivedStateOf { pagerState.currentPage.coerceIn(0, lastIndex) }
     }
 
     // Jump to tab from navigation arg once courses loaded
-    LaunchedEffect(state.selectedCourses, course) {
-        val target = course?.let { courseName -> state.selectedCourses.indexOfFirst { it.name == courseName } } ?: -1
+    LaunchedEffect(state.schedules, course) {
+        val target = course?.let { courseName -> state.schedules.indexOfFirst { it.course.name == courseName } } ?: -1
         if (target >= 0) pagerState.scrollToPage(target.coerceAtMost(lastIndex))
     }
 
@@ -173,7 +172,7 @@ private fun VpContent(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 expanded = fabExpanded,
-                onClick = { onVpOpenClick(state.selectedCourses.getOrNull(safeSelectedIndex)?.name) },
+                onClick = { onVpOpenClick(state.schedules.getOrNull(safeSelectedIndex)?.course?.name) },
                 icon = {
                     Icon(
                         imageVector = Icons.Rounded.SwapHoriz,
@@ -185,7 +184,6 @@ private fun VpContent(
                     .onGloballyPositioned { // calculate FAB height
                         fabHeight = it.size.height
                     }
-                ,
             )
         }
     ) { innerPadding ->
@@ -197,21 +195,21 @@ private fun VpContent(
                 .padding(innerPadding)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (state.selectedCourses.isNotEmpty()) {
+                if (state.schedules.isNotEmpty()) {
 
                     @Composable
-                    fun TabsContent(){
-                        state.selectedCourses.forEachIndexed { index, courseName ->
+                    fun TabsContent() {
+                        state.schedules.forEachIndexed { index, schedule ->
                             Tab(
                                 selected = safeSelectedIndex == index,
                                 onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                                text = { Text(courseName.name) }
+                                text = { Text(schedule.course.name) }
                             )
                         }
                     }
 
                     // dynamic TabRow using clamped index
-                    if (state.selectedCourses.size <= 4) {
+                    if (state.schedules.size <= 4) {
                         PrimaryTabRow(selectedTabIndex = safeSelectedIndex) {
                             TabsContent()
                         }
@@ -229,6 +227,8 @@ private fun VpContent(
                         beyondViewportPageCount = 1,
                         modifier = Modifier.fillMaxSize()
                     ) { page ->
+                        val schedule = state.schedules.getOrNull(page)
+
                         LazyColumn(
                             contentPadding = PaddingValues(bottom = fabHeightDp + 16.dp), // FAB height + Android hard-coded FAB offset
                             modifier = Modifier
@@ -236,7 +236,7 @@ private fun VpContent(
                                 .padding(horizontal = 16.dp)
                         ) {
                             // non-existing course warning
-                            state.selectedCourses.getOrNull(page)?.verified?.let {
+                            schedule?.course?.verified?.let {
                                 if (!it) {
                                     item {
                                         ErrorCard(stringResource(MR.strings.vp_unverified_course_warning))
@@ -244,10 +244,10 @@ private fun VpContent(
                                 }
                             }
 
-                            val courseName = state.selectedCourses.getOrNull(page)
+                            val courseId = schedule?.course?.id
 
-                            daySection("Heute", courseName, state.substitutions?.today)
-                            daySection("Nächster Schultag", courseName, state.substitutions?.tomorrow)
+                            daySection("Heute", courseId, schedule?.today)
+                            daySection("Nächster Schultag", courseId, schedule?.tomorrow)
                         }
                     }
                 } else if (!state.isLoading) {
@@ -279,31 +279,85 @@ private fun VpContent(
     }
 }
 
-@Composable
-fun RowScope.TableCell(
-    text: String,
-    weight: Float,
-    modifier: Modifier = Modifier,
-    isHeader: Boolean = false
-) {
-    Text(
-        text = text,
-        fontWeight = if (isHeader) FontWeight.Bold else FontWeight.Normal,
-        style = if (isHeader) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
-        textAlign = TextAlign.Start,
-        modifier = modifier
-            .weight(weight)
-            .padding(2.dp)
-    )
+private fun LazyListScope.daySection(title: String, courseId: String?, day: VpDayContent?) {
+    item(key = "header_${courseId}_$title") {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(top = 16.dp)
+        )
+    }
+
+    // TODO: remove this, redundant
+    day?.targetDate?.let {
+        item {
+            Text(
+                relativeDateFormatter(it)
+            )
+        }
+    }
+
+    if (day?.dayString != null) {
+        item(key = "header_day_${courseId}_$title") {
+            Text(
+                text = day.dayString,
+                style = MaterialTheme.typography.bodyMediumEmphasized
+            )
+        }
+    }
+
+    val info = day?.info
+
+    if (info?.isNotBlank() == true) {
+        roundedListItems(
+            items = listOf(info),
+            animatePlacement = false
+        ) {
+            RoundedListItem(
+                text = it
+            )
+        }
+    }
+
+    if (day == null) {
+        item { // duplicated from vpTableItems
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 1.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+            ) {
+                Text(
+                    text = stringResource(MR.strings.vp_schedule_in_progress),
+                    fontStyle = FontStyle.Italic,
+                    modifier = Modifier
+                        .padding(16.dp)
+                )
+            }
+        }
+    } else {
+        vpTableItems(day.substitutions)
+    }
+
+    val differentRoomsForCourse = day?.roomChanges
+
+    if (differentRoomsForCourse?.isEmpty == false) {
+        item(key = "rooms_header_${courseId}_$title") {
+            Text(
+                text = stringResource(MR.strings.vp_room_changes_section_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+        }
+        vpTableItems(differentRoomsForCourse)
+    }
 }
 
-
-fun LazyListScope.vpTableItems(
-    vpSubstitutions: List<VpSubstitution>
+private fun LazyListScope.vpTableItems(
+    vpSubstitutions: VpEntryGroup
 ) {
-    val (deleted, active) = vpSubstitutions.partition { it.isDeleted }
-
-    if (vpSubstitutions.isEmpty()) {
+    if (vpSubstitutions.isEmpty) {
         item {
             Surface(
                 modifier = Modifier
@@ -321,18 +375,18 @@ fun LazyListScope.vpTableItems(
             }
         }
     } else {
-        vpTableItemsNotSureHowToNameThis(active)
+        vpTableItemsNotSureHowToNameThis(vpSubstitutions.active)
     }
 
-    if (deleted.isNotEmpty()){
+    if (vpSubstitutions.deleted.isNotEmpty()) {
         item {
             Text(stringResource(MR.strings.vp_deleted_entries_section_title))
         }
-        vpTableItemsNotSureHowToNameThis(deleted, isDeleted = true, isDefaultExtended = true)
+        vpTableItemsNotSureHowToNameThis(vpSubstitutions.deleted, isDeleted = true, isDefaultExtended = true)
     }
 }
 
-fun LazyListScope.vpTableItemsNotSureHowToNameThis(
+private fun LazyListScope.vpTableItemsNotSureHowToNameThis(
     items: List<VpSubstitution>,
     isDeleted: Boolean = false,
     isDefaultExtended: Boolean = false
@@ -344,7 +398,7 @@ fun LazyListScope.vpTableItemsNotSureHowToNameThis(
         //key = { sub -> sub.id }
     ) { sub ->
         var isExtended by remember { mutableStateOf(isDefaultExtended) }
-        Column (
+        Column(
             modifier = Modifier
                 .clickable(
                     onClick = {
@@ -357,7 +411,7 @@ fun LazyListScope.vpTableItemsNotSureHowToNameThis(
                 .background(
                     color = if (isDeleted) MaterialTheme.colorScheme.errorContainer else Color.Transparent,
                 )
-        ){
+        ) {
             Column(
                 modifier = Modifier
                     .padding(8.dp)
@@ -392,155 +446,22 @@ fun LazyListScope.vpTableItemsNotSureHowToNameThis(
     }
 }
 
-fun LazyListScope.daySection(title: String, courseName: SelectedCourse?, list: VpDay?) {
-    item(key = "header_${courseName}_$title") {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(top = 16.dp)
-        )
-    }
-
-    // TODO: remove this, redundant
-    list?.targetDate?.let {
-        item {
-            Text(
-                relativeDateFormatter(it)
-            )
-        }
-    }
-
-    if (list?.dayString != null) {
-        item(key = "header_day_${courseName}_$title") {
-            Text(
-                text = list.dayString,
-                style = MaterialTheme.typography.bodyMediumEmphasized
-            )
-        }
-    }
-
-    val info = list?.info?.lastOrNull()?.text
-
-    if (info?.isNotBlank() == true) {
-        roundedListItems(
-            items = listOf(info),
-            animatePlacement = false
-        ) {
-            RoundedListItem(
-                text = it
-            )
-        }
-    }
-
-    /*
-    val filteredInfo = if (dayKey == "today") {
-        state.substitutions?.today?.info?.map {
-            VpInfoItem(
-                data = it.text,
-                summary = it.text,
-                fetched_at = "FIXME_PLACEHOLDER", // FIXME THIS ABOMINATION
-                id = 1,
-                day = it.targetDate
-            )
-        }
-    } else {
-        state.substitutions?.tomorrow?.info?.map {
-            VpInfoItem(
-                data = it.text,
-                summary = it.text,
-                fetched_at = "FIXME_PLACEHOLDER",
-                id = 1,
-                day = it.targetDate
-            )
-        }
-    }.orEmpty()
-
-    if (filteredInfo.isNotEmpty()){
-        roundedListItems(
-            items = filteredInfo,
-            animatePlacement = false
-        ) { info ->
-            var isSummaryExpanded by rememberSaveable { mutableStateOf(false)}
-
-
-            val infoText = if (isSummaryExpanded) {
-                info.data.orEmpty()
-            } else {
-                info.summary.orEmpty()
-            }
-
-            RoundedListItem(
-                text = infoText,
-                trailingIcon = {
-                    if(info.summary != info.data){
-                        val rotation by animateFloatAsState(
-                            targetValue = if (isSummaryExpanded) 180f else 0f,
-                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                        )
-                        IconButton(
-                            onClick = { isSummaryExpanded = !isSummaryExpanded }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.KeyboardArrowDown,
-                                contentDescription = null,
-                                modifier = Modifier.rotate(rotation)
-                            )
-                        }
-                    }
-                },
-                modifier = Modifier
-                    .clickable(
-                        onClick = { isSummaryExpanded = !isSummaryExpanded }
-                    )
-                    .animateContentSize(
-                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                    )
-                    .background( color = MaterialTheme.colorScheme.surfaceVariant )
-            )
-        }
-    }
-    */
-
-    val substitutionsForCourse = list?.substitutions?.filter {
-        it.courseName == courseName?.name &&
-                it.VpType == VpType.substitution
-    }
-    val differentRoomsForCourse = list?.substitutions?.filter {
-        it.courseName == courseName?.name &&
-                it.VpType == VpType.differentRoom
-    }
-
-    if (list === null) {
-        item { // duplicated from vpTableItems
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 1.dp),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-                Text(
-                    text = stringResource(MR.strings.vp_schedule_in_progress),
-                    fontStyle = FontStyle.Italic,
-                    modifier = Modifier
-                        .padding(16.dp)
-                )
-            }
-        }
-    } else {
-        vpTableItems(substitutionsForCourse.orEmpty())
-    }
-
-    if (!differentRoomsForCourse.isNullOrEmpty()) {
-        item(key = "rooms_header_${courseName}_$title") {
-            Text(
-                text = stringResource(MR.strings.vp_room_changes_section_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 12.dp)
-            )
-        }
-        vpTableItems(differentRoomsForCourse)
-    }
+@Composable
+private fun RowScope.TableCell(
+    text: String,
+    weight: Float,
+    modifier: Modifier = Modifier,
+    isHeader: Boolean = false
+) {
+    Text(
+        text = text,
+        fontWeight = if (isHeader) FontWeight.Bold else FontWeight.Normal,
+        style = if (isHeader) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Start,
+        modifier = modifier
+            .weight(weight)
+            .padding(2.dp)
+    )
 }
 
 @Preview(showBackground = true)
