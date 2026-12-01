@@ -237,6 +237,12 @@ private fun SettingsContent(
                     .fillMaxSize()
                 //contentPadding = innerPadding
             ) {
+                state.error?.let { error ->
+                    item {
+                        ErrorCard(error)
+                    }
+                }
+
                 // TODO: das schöner machen (mit tippen zu den Einstellungen geleitet werden)
                 item {
                     if (!hasNotificationPermission) {

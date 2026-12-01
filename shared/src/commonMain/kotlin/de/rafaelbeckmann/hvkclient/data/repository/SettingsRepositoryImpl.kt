@@ -53,7 +53,6 @@ class SettingsRepositoryImpl(
     }
 
     override suspend fun getAccessToken(): String? {
-        println("Access token retrieved: ${prefUtils.getString(PreferenceKeys.ACCESS_TOKEN)}")
         return prefUtils.getString(PreferenceKeys.ACCESS_TOKEN)
     }
 
@@ -63,7 +62,6 @@ class SettingsRepositoryImpl(
     }
 
     override suspend fun getRefreshToken(): String? {
-        println("Refresh token retrieved: ${prefUtils.getString(PreferenceKeys.REFRESH_TOKEN)}")
         return prefUtils.getString(PreferenceKeys.REFRESH_TOKEN)
     }
 

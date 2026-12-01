@@ -1,5 +1,6 @@
 package de.rafaelbeckmann.hvkclient.features.auth.data
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -16,6 +17,7 @@ data class NetworkCreateAccountResponse(
 
 @Serializable
 data class NetworkLoginRequest(
+    @SerialName("id")
     val username: String,
     val password: String
 )

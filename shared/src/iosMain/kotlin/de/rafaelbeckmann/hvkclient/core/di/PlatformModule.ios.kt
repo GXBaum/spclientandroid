@@ -11,6 +11,8 @@ import de.rafaelbeckmann.hvkclient.domain.repository.SpRepositoryTest
 import de.rafaelbeckmann.hvkclient.features.other.data.NetworkCookie
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
+import io.ktor.client.plugins.logging.DEFAULT
+import io.ktor.client.plugins.logging.Logger
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -29,6 +31,9 @@ import platform.Foundation.NSUserDomainMask
 actual class PlatformModule {
     @Single
     fun provideHttpClientEngine(): HttpClientEngine = Darwin.create()
+
+    @Single
+    fun provideHttpClientLogger(): Logger = Logger.DEFAULT
 
     @Single
     fun provideAppDatabase(): AppDatabase {

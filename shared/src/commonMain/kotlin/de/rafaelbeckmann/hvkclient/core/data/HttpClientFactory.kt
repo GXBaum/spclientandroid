@@ -29,7 +29,8 @@ object HttpClientFactory {
 
     fun create(
         engine: HttpClientEngine,
-        settingsRepository: SettingsRepository
+        settingsRepository: SettingsRepository,
+        httpLogger: Logger = Logger.DEFAULT,
     ): HttpClient {
         return HttpClient(engine) {
             defaultRequest {
@@ -43,7 +44,7 @@ object HttpClientFactory {
 
             install(Logging) {
                 level = LogLevel.ALL
-                logger = Logger.DEFAULT // TODO: Android specific (not anymore but no logging for android now)
+                logger = httpLogger
             }
             install(ContentNegotiation) {
                 json(
@@ -54,15 +55,19 @@ object HttpClientFactory {
             }
             install(Auth) {
                 bearer {
-                    //sendWithoutRequest { true } // TODO: not sure if I need this, i think it works without it, Agent wants it though
+                    cacheTokens = false
                     loadTokens {
-                        val accessToken = settingsRepository.getAccessToken() ?: return@loadTokens null
+                        val accessToken = settingsRepository.getAccessToken()
+                            ?.takeIf { it.isNotBlank() }
+                            ?: return@loadTokens null
                         val refreshToken = settingsRepository.getRefreshToken()
+                            ?.takeIf { it.isNotBlank() }
 
                         BearerTokens(accessToken, refreshToken)
                     }
                     refreshTokens {
-                        val refreshToken = oldTokens?.refreshToken ?: return@refreshTokens null
+                        val refreshToken = settingsRepository.getRefreshToken()?.takeIf { it.isNotBlank() }
+                            ?: return@refreshTokens null
 
                         val response = client.post(
                             "auth/refresh"

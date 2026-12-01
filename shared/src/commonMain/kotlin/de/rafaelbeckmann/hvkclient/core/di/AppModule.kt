@@ -8,6 +8,7 @@ import de.rafaelbeckmann.hvkclient.features.other.data.OtherDao
 import de.rafaelbeckmann.hvkclient.features.vp.data.VpDao
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.logging.Logger
 import kotlinx.serialization.json.Json
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Module
@@ -20,11 +21,13 @@ class AppModule {
     @Single
     fun httpClient(
         engine: HttpClientEngine,
-        settingsRepository: SettingsRepository
+        settingsRepository: SettingsRepository,
+        httpLogger: Logger,
     ): HttpClient {
         return HttpClientFactory.create(
-            engine,
-            settingsRepository
+            engine = engine,
+            settingsRepository = settingsRepository,
+            httpLogger = httpLogger,
         )
     }
 

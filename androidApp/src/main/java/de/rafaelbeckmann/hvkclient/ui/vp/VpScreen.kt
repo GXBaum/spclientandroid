@@ -149,7 +149,7 @@ private fun VpContent(
     }
 
     // Jump to tab from navigation arg once courses loaded
-    LaunchedEffect(state.schedules, course) {
+    LaunchedEffect(state.schedules.map { it.course }, course) {
         val target = course?.let { courseName -> state.schedules.indexOfFirst { it.course.name == courseName } } ?: -1
         if (target >= 0) pagerState.scrollToPage(target.coerceAtMost(lastIndex))
     }

@@ -14,6 +14,8 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import de.rafaelbeckmann.hvkclient.core.domain.onError
+import de.rafaelbeckmann.hvkclient.core.domain.onSuccess
 import de.rafaelbeckmann.hvkclient.features.auth.domain.AuthRepository
 import de.rafaelbeckmann.hvkclient.workers.NotificationDataSyncWorker
 import kotlinx.coroutines.CoroutineScope
@@ -49,19 +51,17 @@ class PushNotificationService : FirebaseMessagingService() {
         }
     }
 
-    private fun sendTokenToServer(token: String) {
-        serviceScope.launch {
-            try {
-                Log.d(TAG, "Sending token to server")
+    private suspend fun sendTokenToServer(token: String) {
+        Log.d(TAG, "Sending token to server")
 
-                authRepository.addNotificationToken(token)
-
+        authRepository.addNotificationToken(token)
+            .onSuccess {
                 Log.d(TAG, "Token sent successfully")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to send token to server", e)
-                // TODO: Store the failed update to retry later
             }
-        }
+            .onError { error ->
+                Log.e(TAG, "Failed to send token to server: $error")
+                // TODO: maybe store the failed update to retry later (or not, idgaf)
+            }
     }
 
     override fun onCreate() {

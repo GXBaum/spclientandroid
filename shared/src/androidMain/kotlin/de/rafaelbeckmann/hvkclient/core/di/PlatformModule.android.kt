@@ -13,6 +13,8 @@ import de.rafaelbeckmann.hvkclient.UserPreferencesSerializer
 import de.rafaelbeckmann.hvkclient.core.database.AppDatabase
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.logging.ANDROID
+import io.ktor.client.plugins.logging.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import okhttp3.JavaNetCookieJar
@@ -28,6 +30,9 @@ import java.net.CookiePolicy
 actual class PlatformModule {
     @Single
     fun provideHttpClientEngine(): HttpClientEngine = OkHttp.create()
+
+    @Single
+    fun provideHttpClientLogger(): Logger = Logger.ANDROID
 
     @Single
     @Named("spAuthTest")
