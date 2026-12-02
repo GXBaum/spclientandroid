@@ -33,8 +33,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import de.rafaelbeckmann.hvkclient.CourseSaveState
-import de.rafaelbeckmann.hvkclient.SettingsViewModel
+import de.rafaelbeckmann.hvkclient.features.vp.presentation.AddCourseViewModel
+import de.rafaelbeckmann.hvkclient.features.vp.presentation.CourseSaveState
 import kotlinx.coroutines.android.awaitFrame
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -44,18 +44,17 @@ fun AddCourseScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
     onContinue: () -> Unit,
-    viewModel: SettingsViewModel = koinViewModel()
+    viewModel: AddCourseViewModel = koinViewModel()
 ) {
-    val state by viewModel.settingsScreenState.collectAsStateWithLifecycle()
-    val suggestions by viewModel.courseSearch.collectAsStateWithLifecycle()
-    val saveState = state.courseSaveState
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val saveState = state.saveState
     val isSaving = saveState is CourseSaveState.Loading
     var courseName by rememberSaveable { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
 
     fun onConfirm(courseName: String) {
         if (courseName.isNotBlank()) {
-            viewModel.postSelectedCourse(courseName)
+            viewModel.addCourse(courseName)
         }
     }
 
@@ -135,7 +134,7 @@ fun AddCourseScreen(
                     Spacer(Modifier.height(16.dp))
                 }
 
-                if (suggestions.isNotEmpty()) {
+                if (state.suggestions.isNotEmpty()) {
                     item {
                         Text(
                             "Vorschläge",
@@ -148,7 +147,7 @@ fun AddCourseScreen(
                     }
 
                     roundedListItems(
-                        items = suggestions,
+                        items = state.suggestions,
                         key = { suggestion -> suggestion }
                     ) { suggestion ->
                         RoundedListItem(

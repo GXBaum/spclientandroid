@@ -23,7 +23,6 @@ import org.koin.core.annotation.KoinViewModel
 
 data class SettingsScreenState(
     val vpSelectedCourse: List<SelectedCourse> = emptyList(),
-    val courseSearch: List<String> = emptyList(),
     val isLoading: Boolean = false,
     val error: String? = null,
     val isDeveloper: Boolean = false,
@@ -31,16 +30,8 @@ data class SettingsScreenState(
     val userId: String? = null,
 
     val spAuthTest: List<NetworkCookie> = emptyList(),
-    val encryptedUserPreferences: UserPreferences? = null,
-
-    val courseSaveState: CourseSaveState = CourseSaveState.Idle
+    val encryptedUserPreferences: UserPreferences? = null
 )
-sealed class CourseSaveState {
-    object Idle : CourseSaveState()
-    object Loading : CourseSaveState()
-    object Success : CourseSaveState()
-    data class Error(val message: String) : CourseSaveState()
-}
 
 @KoinViewModel
 class SettingsViewModel(
@@ -53,9 +44,6 @@ class SettingsViewModel(
 
     private val _settingsScreenState = MutableStateFlow(SettingsScreenState())
     val settingsScreenState: StateFlow<SettingsScreenState> = _settingsScreenState.asStateFlow()
-
-    private val _courseSearch = MutableStateFlow<List<String>>(emptyList())
-    val courseSearch: StateFlow<List<String>> = _courseSearch
 
     init {
         viewModelScope.launch {
@@ -127,40 +115,6 @@ class SettingsViewModel(
             .launchIn(viewModelScope)
     }
 
-    fun postSelectedCourse(courseName: String) {
-        if (courseName.isBlank()) return
-
-        viewModelScope.launch {
-            _settingsScreenState.update {
-                it.copy(
-                    isLoading = true,
-                    error = null,
-                    courseSaveState = CourseSaveState.Loading
-                )
-            }
-
-            vpRepository.addSelectedCourse(courseName)
-                .onError { error ->
-                    _settingsScreenState.update {
-                        it.copy(
-                            error = error.toUiText(),
-                            courseSaveState = CourseSaveState.Error(error.toUiText())
-                        )
-                    }
-                }
-                .onSuccess {
-                    _settingsScreenState.update {
-                        it.copy(
-                            error = null,
-                            courseSaveState = CourseSaveState.Success
-                        )
-                    }
-                }
-
-            _settingsScreenState.update { it.copy(isLoading = false) }
-        }
-    }
-
     // TODO: irgendwie mehr responsive machen
     fun deleteVpSelectedCourse(courseId: String) {
         viewModelScope.launch {
@@ -179,33 +133,6 @@ class SettingsViewModel(
                 }
                 .onSuccess {
                     _settingsScreenState.update { it.copy(error = null) }
-                }
-
-            _settingsScreenState.update { it.copy(isLoading = false) }
-        }
-    }
-
-    // TODO: maybe don't search for every letter and cache?
-    fun searchCourses(courseName: String) {
-        viewModelScope.launch {
-            _settingsScreenState.update {
-                it.copy(isLoading = true, error = null)
-            }
-
-            vpRepository.searchCourses(courseName)
-                .onError { error ->
-                    _settingsScreenState.update {
-                        it.copy(error = error.toUiText())
-                    }
-                }
-                .onSuccess { courses ->
-                    _courseSearch.value = courses
-                    _settingsScreenState.update {
-                        it.copy(
-                            error = null,
-                            courseSearch = courses
-                        )
-                    }
                 }
 
             _settingsScreenState.update { it.copy(isLoading = false) }

@@ -3,7 +3,7 @@ import sharedKit
 
 struct CourseAddView: View {
     @StateObject private var storeOwner = IosViewModelStoreOwner()
-    private var viewModel: SettingsViewModel {
+    private var viewModel: AddCourseViewModel {
         storeOwner.viewModel()
     }
 
@@ -15,26 +15,26 @@ struct CourseAddView: View {
 
     var body: some View {
         NavigationStack {
-            Observing(viewModel.settingsScreenState) { state in
+            Observing(viewModel.uiState) { state in
                 VStack {
                     List {
-                        ForEach(state.courseSearch, id: \.self) { course in
+                        ForEach(state.suggestions, id: \.self) { course in
                             Button {
                                 selectedCourse = course
-                                viewModel.postSelectedCourse(courseName: course)
+                                viewModel.addCourse(courseName: course)
                             } label: {
                                 HStack {
                                     Text(course)
                                     Spacer()
 
-                                    if state.courseSaveState is CourseSaveState.Loading && course == selectedCourse {
+                                    if state.saveState is CourseSaveState.Loading && course == selectedCourse {
                                         ProgressView()
                                     }
                                 }
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .disabled(state.courseSaveState is CourseSaveState.Loading)
+                            .disabled(state.saveState is CourseSaveState.Loading)
                         }
                     }
                     .searchable(
@@ -42,18 +42,18 @@ struct CourseAddView: View {
                         prompt: "Klassenname (z. B. G10a, Q1/Q2)"
                     )
                     .onChange(of: searchInput) { newValue in
-                        viewModel.searchCourses(courseName: newValue)
+                        viewModel.searchCourses(query: newValue)
                     }
                     .onAppear {
-                        viewModel.searchCourses(courseName: "")
+                        viewModel.searchCourses(query: "")
                     }
-                    .onChange(of: state.courseSaveState is CourseSaveState.Success) { success in
+                    .onChange(of: state.saveState is CourseSaveState.Success) { success in
                         if success {
                             dismiss()
                             showLoadingError = false
                         }
                     }
-                    .onChange(of: state.courseSaveState is CourseSaveState.Error) { error in
+                    .onChange(of: state.saveState is CourseSaveState.Error) { error in
                         if error {
                             showLoadingError = true
                         }
@@ -64,12 +64,12 @@ struct CourseAddView: View {
                     ) {
                         Button("OK", role: .cancel) {}
                     } message: {
-                        if let error = state.courseSaveState as? CourseSaveState.Error {
+                        if let error = state.saveState as? CourseSaveState.Error {
                             Text(error.message)
                         }
                     }
                     .interactiveDismissDisabled(
-                        state.courseSaveState is CourseSaveState.Loading
+                        state.saveState is CourseSaveState.Loading
                     )
                 }
                 .toolbar {
@@ -77,7 +77,7 @@ struct CourseAddView: View {
                         Button("Fertig") {
                             dismiss()
                         }
-                        .disabled(state.courseSaveState is CourseSaveState.Loading)
+                        .disabled(state.saveState is CourseSaveState.Loading)
                     }
                 }
                 .navigationTitle("Klasse hinzufügen")
