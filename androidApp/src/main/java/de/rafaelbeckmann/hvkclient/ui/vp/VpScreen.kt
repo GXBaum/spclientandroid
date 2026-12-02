@@ -95,7 +95,7 @@ fun SharedTransitionScope.VpScreen(
     course: String? = null,
     viewModel: VpViewModel = koinViewModel()
 ) {
-    val state by viewModel.vpScreenState.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = LocalSnackbarHostState.current
 
     VpContent(

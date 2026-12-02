@@ -12,7 +12,7 @@ struct VpView: View {
 
     var body: some View {
         NavigationStack {
-            Observing(viewModel.vpScreenState) { state in
+            Observing(viewModel.uiState) { state in
                 VStack(spacing: 0) {
                     if let error = state.error {
                         HStack {

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
@@ -26,25 +27,22 @@ import org.koin.core.annotation.KoinViewModel
 class VpViewModel(
     private val vpRepository: VpRepository
 ) : ViewModel() {
-    private val _vpScreenState = MutableStateFlow(VpScreenState())
-    val vpScreenState: StateFlow<VpScreenState> = _vpScreenState.asStateFlow()
+    private val _uiState = MutableStateFlow(VpScreenState())
+    val uiState: StateFlow<VpScreenState> = _uiState.asStateFlow()
 
     init {
-        _vpScreenState.update { it.copy(isLoading = true, error = null) }
+        _uiState.update { it.copy(isLoading = true, error = null) }
 
         refreshAsync()
 
-        vpRepository.observeSelectedCourses()
+        val courseObserver = vpRepository.observeSelectedCourses()
             .distinctUntilChanged()
-            .onEach {
-                viewModelScope.launch {
-                    updateRefreshError(fetchSubstitutions(it))
-                }
-            }
+
+        courseObserver
             .flatMapLatest { courses ->
                 vpRepository.observeSubstitutions(courses.map { it.name })
                     .onEach { days ->
-                        _vpScreenState.update {
+                        _uiState.update {
                             it.copy(
                                 schedules = buildCourseSchedules(
                                     days = days,
@@ -53,6 +51,13 @@ class VpViewModel(
                             )
                         }
                     }
+            }
+            .launchIn(viewModelScope)
+
+        courseObserver
+            .drop(1) // temp fix to stop doubled requests on startup as refreshAsync handles that
+            .onEach {
+                updateRefreshError(fetchSubstitutions(it))
             }
             .launchIn(viewModelScope)
     }
@@ -69,11 +74,11 @@ class VpViewModel(
         val substitutionError = (substitutionResult as? Result.Error)?.error
 
         val error = enrollmentError ?: substitutionError
-        _vpScreenState.update { it.copy(error = error?.toUiText()) }
+        _uiState.update { it.copy(error = error?.toUiText()) }
     }
 
     suspend fun refresh() {
-        _vpScreenState.update { it.copy(isLoading = true, error = null) }
+        _uiState.update { it.copy(isLoading = true, error = null) }
 
         try {
             val enrollmentResult = vpRepository.refreshSelectedCourses()
@@ -81,7 +86,7 @@ class VpViewModel(
             val substitutionResult = fetchSubstitutions(courses)
             updateRefreshError(substitutionResult, enrollmentResult)
         } finally {
-            _vpScreenState.update { it.copy(isLoading = false) }
+            _uiState.update { it.copy(isLoading = false) }
         }
     }
 
