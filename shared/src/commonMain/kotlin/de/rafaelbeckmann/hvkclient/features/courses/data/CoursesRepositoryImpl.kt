@@ -1,5 +1,6 @@
 package de.rafaelbeckmann.hvkclient.features.courses.data
 
+import de.rafaelbeckmann.hvkclient.core.data.mapRemoteData
 import de.rafaelbeckmann.hvkclient.core.database.AppDatabase
 import de.rafaelbeckmann.hvkclient.core.domain.DataError
 import de.rafaelbeckmann.hvkclient.core.domain.EmptyResult
@@ -28,11 +29,12 @@ class CoursesRepositoryImpl(
 
     override suspend fun refreshCourses(): EmptyResult<DataError> {
         return remoteDataSource.getCourses()
-            .onSuccess { response ->
-                val parsed = payloadDecoder
+            .mapRemoteData { response ->
+                payloadDecoder
                     .decodeUserCourses(response.courses)
                     .map { it.toEntity() }
-
+            }
+            .onSuccess { parsed ->
                 dao.clearAndInsertCourses(parsed)
             }
             .asEmptyDataResult()
