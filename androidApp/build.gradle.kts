@@ -22,8 +22,8 @@ android {
         applicationId = "de.rafaelbeckmann.hvkclient"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 24
-        versionName = "1.0.1-alpha.1"
+        versionCode = 25
+        versionName = "1.0.1-release.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
