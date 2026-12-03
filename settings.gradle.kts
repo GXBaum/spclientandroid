@@ -22,5 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "HvK Client mit Benachrichtigungen"
-include(":app")
+rootProject.name = "hvk-client"
+include(":androidApp")
+include(":shared")

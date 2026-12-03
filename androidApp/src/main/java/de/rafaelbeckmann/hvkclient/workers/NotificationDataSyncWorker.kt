@@ -1,0 +1,60 @@
+package de.rafaelbeckmann.hvkclient.workers
+
+import android.content.Context
+import android.util.Log
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import de.rafaelbeckmann.hvkclient.PushNotificationService
+import de.rafaelbeckmann.hvkclient.core.domain.onError
+import de.rafaelbeckmann.hvkclient.core.domain.onSuccess
+import de.rafaelbeckmann.hvkclient.features.vp.domain.VpRepository
+import kotlinx.coroutines.flow.first
+import org.koin.android.annotation.KoinWorker
+
+// TODO: improve this
+// TODO: top 3 wege eine ddos Attacke zu erstellen
+@KoinWorker
+class NotificationDataSyncWorker(
+    context: Context,
+    workerParams: WorkerParameters,
+    private val vpRepository: VpRepository
+): CoroutineWorker(context, workerParams) {
+    companion object {
+        private const val TAG = "NotificationDataSyncWorker"
+    }
+
+    override suspend fun doWork(): Result {
+        Log.d(TAG, "Worker started")
+        return try {
+            val channelId = inputData.getString("channel_id") ?: return Result.failure()
+
+            when (channelId) {
+                PushNotificationService.CHANNEL_VP_UPDATES -> {
+                    val coursesResource = vpRepository.refreshSelectedCourses()
+                    val courses = vpRepository.observeSelectedCourses().first()
+
+                    coursesResource
+                        .onSuccess {
+                            if (courses.isNotEmpty()) {
+                                vpRepository.refreshSubstitutions(courses.map { it.name })
+                                    .onError {
+                                        Log.w(TAG, "Failed to fetch substitutions")
+                                        return Result.failure()
+                                    }
+                            }
+                        }
+                        .onError {
+                            Log.w(TAG, "Failed to fetch courses")
+                            return Result.failure()
+                        }
+                }
+            }
+
+            Log.d(TAG, "Worker success")
+            Result.success()
+        } catch (e: Exception) {
+            Log.e(TAG, "Exception in worker", e)
+            Result.failure()
+        }
+    }
+}
