@@ -1,11 +1,12 @@
 package de.rafaelbeckmann.hvkclient.ui.onboarding
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -25,12 +26,13 @@ fun OnboardingScreenSetup(
     onContinueClicked: () -> Unit = {},
     onBackClicked: () -> Unit = {}
 ) {
+    // TODO: should potentially not be a scaffold at all, but pass bottomBar as a parameter into AddCourseScreen
     Scaffold(
         bottomBar = {
             Column(
                 Modifier
                     .imePadding() // keyboard padding
-                    .safeDrawingPadding()
+                    .navigationBarsPadding()
                     .padding(
                         bottom = 16.dp,
                         start = 16.dp,
@@ -51,7 +53,8 @@ fun OnboardingScreenSetup(
         AddCourseScreen(
             modifier = modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
             onBack = onBackClicked,
             onContinue = onContinueClicked
         )

@@ -4,11 +4,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class NetworkCreateAccountRequest(
-    val placeholderCauseItWillErrorOtherwise: String? = null
-)
-
-@Serializable
 data class NetworkCreateAccountResponse(
     val token: String,
     val refreshToken: String,
