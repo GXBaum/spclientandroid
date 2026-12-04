@@ -1,32 +1,32 @@
 [versions]
-agp = "9.2.1"
+agp = "9.3.3"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-minSdk = "29"
 android-targetSdk = "36"
 coreSplashscreen = "1.2.0"
 datastorePreferences = "1.2.1"
-firebaseBom = "34.12.0"
+firebaseBom = "35.2.0"
 koin = "4.2.2"
-koin-plugin = "1.1.0"
-kotlin = "2.3.21"
+koin-plugin = "1.2.3"
+kotlin = "2.4.20"
 coreKtx = "1.18.0"
 junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 kotlinxDatetime = "0.8.0"
-ktor = "3.5.2"
+ktor = "3.6.2"
 lifecycleRuntimeKtx = "2.10.0"
 activityCompose = "1.13.0"
-composeBom = "2026.04.01"
-loggingInterceptor = "5.3.2"
-ksp = "2.3.4"
+composeBom = "2026.11.01"
+ksp = "2.3.6"
 
 material = "1.14.0"
-material3 = "1.5.0-alpha24" # m3 expressive
+material3 = "1.5.0" # m3 expressive
 
 
 materialIconsExtended = "1.7.8"
-okhttp = "5.3.2"
+okhttp = "5.5.1"
 composeNavigation = "2.9.8"
 resourcesVersion = "0.27.1"
 serialization = "1.11.0"
@@ -36,15 +36,13 @@ room = "2.8.4"
 aboutLibraries = "13.2.1"
 
 workRuntimeKtx = "2.11.2"
-animation = "1.11.0"
 
 jsoup = "1.22.2"
-kotlinStdlib = "2.3.21"
-kotlinTest = "2.3.21"
+
 runner = "1.5.2"
 core = "1.5.0"
 
-skie = "0.10.14"
+skie = "0.10.16"
 
 sqlite = "2.7.0"
 
@@ -72,7 +70,7 @@ androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-toolin
 androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
-logging-interceptor = { module = "com.squareup.okhttp3:logging-interceptor", version.ref = "loggingInterceptor" }
+logging-interceptor = { module = "com.squareup.okhttp3:logging-interceptor", version.ref = "okhttp" }
 material = { module = "com.google.android.material:material", version.ref = "material" }
 material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
@@ -88,7 +86,7 @@ androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = 
 aboutlibraries-compose-m3 = { module = "com.mikepenz:aboutlibraries-compose-m3", version.ref = "aboutLibraries" }
 
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntimeKtx" }
-androidx-compose-animation = { group = "androidx.compose.animation", name = "animation", version.ref = "animation" }
+androidx-compose-animation = { module = "androidx.compose.animation:animation" }
 
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 
@@ -108,8 +106,8 @@ koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
 koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
 koin-compose-viewmodel-navigation = { module = "io.insert-koin:koin-compose-viewmodel-navigation", version.ref = "koin" }
 koin-androidx-workmanager = { module = "io.insert-koin:koin-androidx-workmanager", version.ref = "koin" }
-kotlin-stdlib = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib", version.ref = "kotlinStdlib" }
-kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlinTest" }
+kotlin-stdlib = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib", version.ref = "kotlin" }
+kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlin" }
 androidx-runner = { group = "androidx.test", name = "runner", version.ref = "runner" }
 androidx-core = { group = "androidx.test", name = "core", version.ref = "core" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
