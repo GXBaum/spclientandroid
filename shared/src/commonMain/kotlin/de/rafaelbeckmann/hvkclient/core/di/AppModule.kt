@@ -1,5 +1,6 @@
 package de.rafaelbeckmann.hvkclient.core.di
 
+import de.rafaelbeckmann.hvkclient.AppInfo
 import de.rafaelbeckmann.hvkclient.core.data.HttpClientFactory
 import de.rafaelbeckmann.hvkclient.core.database.AppDatabase
 import de.rafaelbeckmann.hvkclient.domain.repository.SettingsRepository
@@ -23,11 +24,13 @@ class AppModule {
         engine: HttpClientEngine,
         settingsRepository: SettingsRepository,
         httpLogger: Logger,
+        appInfo: AppInfo
     ): HttpClient {
         return HttpClientFactory.create(
             engine = engine,
             settingsRepository = settingsRepository,
             httpLogger = httpLogger,
+            appInfo = appInfo
         )
     }
 

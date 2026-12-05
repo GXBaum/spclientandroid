@@ -30,7 +30,9 @@ data class SettingsScreenState(
     val userId: String? = null,
 
     val spAuthTest: List<NetworkCookie> = emptyList(),
-    val encryptedUserPreferences: UserPreferences? = null
+    val encryptedUserPreferences: UserPreferences? = null,
+
+    val appInfo: AppInfo? = null
 )
 
 @KoinViewModel
@@ -39,10 +41,13 @@ class SettingsViewModel(
     private val otherRepository: OtherStuffRepository,
     private val settingsRepository: SettingsRepository,
     private val spTestRepository: SpRepositoryTest,
-    private val encryptedUserPreferencesRepository: EncryptedUserPreferencesRepository
+    private val encryptedUserPreferencesRepository: EncryptedUserPreferencesRepository,
+    appInfo: AppInfo
 ) : ViewModel() {
 
-    private val _settingsScreenState = MutableStateFlow(SettingsScreenState())
+    private val _settingsScreenState = MutableStateFlow(
+        SettingsScreenState(appInfo = appInfo)
+    )
     val settingsScreenState: StateFlow<SettingsScreenState> = _settingsScreenState.asStateFlow()
 
     init {

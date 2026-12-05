@@ -1,9 +1,9 @@
 package de.rafaelbeckmann.hvkclient.core.data
 
+import de.rafaelbeckmann.hvkclient.AppInfo
 import de.rafaelbeckmann.hvkclient.domain.repository.SettingsRepository
 import de.rafaelbeckmann.hvkclient.features.auth.data.NetworkRefreshTokenRequest
 import de.rafaelbeckmann.hvkclient.features.auth.data.NetworkRefreshTokenResponse
-import de.rafaelbeckmann.hvkclient.platform
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
@@ -30,7 +30,8 @@ object HttpClientFactory {
     fun create(
         engine: HttpClientEngine,
         settingsRepository: SettingsRepository,
-        httpLogger: Logger = Logger.DEFAULT,
+        appInfo: AppInfo,
+        httpLogger: Logger = Logger.DEFAULT
     ): HttpClient {
         return HttpClient(engine) {
             defaultRequest {
@@ -38,7 +39,9 @@ object HttpClientFactory {
                 contentType(ContentType.Application.Json)
 
                 headers {
-                    append("Client-Platform", platform())
+                    append("Client-Platform", appInfo.platform)
+                    append("Client-Version", appInfo.versionName)
+                    append("Client-Build", appInfo.versionCode.toString())
                 }
             }
 

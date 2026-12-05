@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
+import de.rafaelbeckmann.hvkclient.AppInfo
 import de.rafaelbeckmann.hvkclient.UserPreferences
 import de.rafaelbeckmann.hvkclient.UserPreferencesSerializer
 import de.rafaelbeckmann.hvkclient.core.database.AppDatabase
@@ -33,6 +34,16 @@ actual class PlatformModule {
 
     @Single
     fun provideHttpClientLogger(): Logger = Logger.ANDROID
+
+    @Single
+    fun provideAppInfo(context: Context): AppInfo {
+        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+        return AppInfo(
+            platform = "Android",
+            versionName = packageInfo.versionName ?: "der goon geht nicht",
+            versionCode = packageInfo.longVersionCode
+        )
+    }
 
     @Single
     @Named("spAuthTest")

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import de.rafaelbeckmann.hvkclient.AppInfo
 import de.rafaelbeckmann.hvkclient.UserPreferences
 import de.rafaelbeckmann.hvkclient.core.database.AppDatabase
 import de.rafaelbeckmann.hvkclient.domain.repository.SpRepositoryTest
@@ -23,6 +24,7 @@ import okio.Path.Companion.toPath
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
+import platform.Foundation.NSBundle
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
@@ -34,6 +36,18 @@ actual class PlatformModule {
 
     @Single
     fun provideHttpClientLogger(): Logger = Logger.DEFAULT
+
+    @Single
+    fun provideAppInfo(): AppInfo {
+        val infoDictionary = NSBundle.mainBundle.infoDictionary
+        val versionName = infoDictionary?.get("CFBundleShortVersionString") as? String ?: "der goon geht nicht"
+        val versionCode = (infoDictionary?.get("CFBundleVersion") as? String)?.toLongOrNull() ?: 0L
+        return AppInfo(
+            platform = "iOS",
+            versionName = versionName,
+            versionCode = versionCode
+        )
+    }
 
     @Single
     fun provideAppDatabase(): AppDatabase {

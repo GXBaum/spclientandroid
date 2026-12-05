@@ -126,13 +126,8 @@ private fun SettingsContent(
 
     val context = LocalContext.current
 
-
-    // Get the PackageInfo object for the current application package
-    val packageInfo = remember(context) {
-        context.packageManager.getPackageInfo(context.packageName, 0)
-    }
-    val appVersion = remember(packageInfo) { packageInfo.versionName }
-    val appVersionCode = remember(packageInfo) { packageInfo.longVersionCode.toString() }
+    val versionName = state.appInfo?.versionName
+    val versionCode = state.appInfo?.versionCode
     val androidSdkVersion = remember { Build.VERSION.SDK_INT }
     val device = remember { "${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})" }
 
@@ -168,11 +163,11 @@ private fun SettingsContent(
         }
     }
 
-    val shareEntries = remember(context, appVersion, appVersionCode, androidSdkVersion, device) {
+    val shareEntries = remember(context, versionName, versionCode, androidSdkVersion, device) {
         listOf(
             SettingsItem.Entry("Feedback", Icons.Rounded.Feedback) {
                 val body =
-                    "Version: $appVersion (versionCode: $appVersionCode)\nOS: Android SDK Version $androidSdkVersion\nGerät: $device\n\n--- Den oberen Text nicht löschen! ---\n\n\n"
+                    "Version: $versionName (versionCode: $versionCode)\nOS: Android SDK Version $androidSdkVersion\nGerät: $device\n\n--- Den oberen Text nicht löschen! ---\n\n\n"
                 val subject = "App Feedback: "
                 val mailto = "mailto:rafaelbeckmanndev@outlook.com" +
                         "?subject=${Uri.encode(subject)}" +
